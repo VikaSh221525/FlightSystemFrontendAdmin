@@ -31,7 +31,14 @@ const createInstance = (baseURL) => {
     (res) => res,
     async (error) => {
       const original = error.config;
-      if (error.response?.status === 401 && !original._retry) {
+      const status = error.response?.status;
+
+      // 503 = backend DB/Redis blip — do NOT treat as auth failure, just reject
+      if (status === 503) {
+        return Promise.reject(error);
+      }
+
+      if (status === 401 && !original._retry) {
         original._retry = true;
 
         if (isRefreshing) {
